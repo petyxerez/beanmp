@@ -4,9 +4,6 @@
 
 var highlightedServer;
 var servers = [];
-var official = [];
-var featured = [];
-var partner = [];
 var favorites = [];
 var recents = [];
 var mdDialog;
@@ -28,7 +25,6 @@ var serverView = "";
 let repopulateServerList = async function() {
 
 };
-
 
 import('/ui/lib/ext/purify.min.js')
 
@@ -194,11 +190,17 @@ export default angular.module('multiplayer', ['ui.router'])
 	`
 	beammpModInfo.id = 'BeamMPVersionInject'
 
-	$rootScope.$on('authReceived', function (event, data) {	
+	$rootScope.$on('authReceived', function (event, data) {
 		//console.log(event, data)
 		let nameElement = document.getElementById("beammp-profile-name")
 		let avatarElement = document.getElementById("beammp-profile-avatar")
 		let divider = document.getElementById("beammp-profile-divider")
+		if (!!data.avatar) {
+			data.avatar = '\\ui\\ui-vue\\src\\assets\\fonts\\bngIcons\\svg\\personSolid.svg';
+			avatarElement.style.filter = "invert(100%) sepia(0%) saturate(22%) hue-rotate(36deg) brightness(104%) contrast(108%)";
+		} else {
+			avatarElement.style.filter = "";
+		}
 
 		if (nameElement && avatarElement) {
 			userData = {
@@ -272,7 +274,7 @@ export default angular.module('multiplayer', ['ui.router'])
 
 			if (nameElement) {
 				nameElement.style.display = "block";
-				console.log('name shown', nameElement)
+				//console.log('name shown', nameElement)
 			}
 			if (avatarElement) {
 				avatarElement.style.display = "block";
@@ -298,7 +300,7 @@ export default angular.module('multiplayer', ['ui.router'])
 
 			if (nameElement) {
 				nameElement.style.display = "none";
-				console.log('name hidden', nameElement)
+				//console.log('name hidden', nameElement)
 			}
 			if (avatarElement) {
 				avatarElement.style.display = "none";
@@ -447,6 +449,15 @@ function($scope, $state, $timeout, $mdDialog, $filter, ConfirmationDialog, toast
 	mdDialog = $mdDialog;
 
 	$scope.switchServerView = function(view) {
+		if (view=='direct') { // Doesnt really work xd
+			$state.go('menu.multiplayer.direct');
+			var buttons = document.getElementsByClassName("servers-btn");
+			for (var i = 0; i < buttons.length; i++) {
+				buttons[i].classList.remove("bng-button-outline");
+			}
+			document.getElementById("direct-connect-btn").classList.add("bng-button-outline");
+			return
+		}
 		var serversTableContainer = document.getElementById("serversTableContainer");
 		if (serversTableContainer) {
 			serversTableContainer.scrollTop = 0;
@@ -457,11 +468,9 @@ function($scope, $state, $timeout, $mdDialog, $filter, ConfirmationDialog, toast
 
 		var buttons = document.getElementsByClassName("servers-btn");
 		for (var i = 0; i < buttons.length; i++) {
-			buttons[i].classList.remove("md-primary");
-			buttons[i].classList.remove("md-raised");
+			buttons[i].classList.remove("bng-button-outline");
 		}
-		document.getElementById(view+"-servers-btn").classList.add("md-primary");
-		document.getElementById(view+"-servers-btn").classList.add("md-raised");
+		document.getElementById(view+"-servers-btn").classList.add("bng-button-outline");
 
 		if (view == "recents") {
 			$translate('ui.multiplayer.clearRecent').then(function (translation) {
@@ -520,7 +529,6 @@ function($scope, $state, $timeout, $mdDialog, $filter, ConfirmationDialog, toast
 		if (toState.url == "/multiplayer") {
 			// local://local/ui/#/menu/multiplayer/mpservers
 			document.getElementById('servers-btn').click();
-			
 		}
 
 		// Check if the user as aknowledged tos
@@ -544,6 +552,7 @@ function($scope, $state, $timeout, $mdDialog, $filter, ConfirmationDialog, toast
 			$state.go('menu.multiplayer.login');
 			return;
 		}
+		
 	});
 	
 	$scope.$on('LauncherConnectionLost', function (event, data) {
@@ -558,22 +567,40 @@ function($scope, $state, $timeout, $mdDialog, $filter, ConfirmationDialog, toast
 
 				$mdDialog.show({
 					template: `
-    <md-dialog aria-label="Alert Dialog"
-               style="display: flex; flex-direction: column; padding: 24px;">
-      <div style="font-size: 24px; color: white; margin-bottom: 16px;">
-        ${data.title}
-      </div>
-      <div style="font-size: 16px; color: white; margin-bottom: 24px;">
-        ${data.text}
-      </div>
-      <div style="display: flex; justify-content: flex-end;">
-        <md-button ng-click="continueOffline()" class="md-primary" style="color: white;">Continue offline</md-button>
-        <md-button ng-click="close()" class="md-primary" style="color: white;">
-          ${data.okText}
-        </md-button>
-      </div>
-    </md-dialog>
-  `,
+						<md-dialog aria-label="Alert Dialog" style="
+							display: flex;
+  							background-color: #252525;
+							font-family: var(--fnt-defs);
+							border-radius: var(--bng-corners-3);
+							flex-direction: column;
+							padding: 24px;
+							text-shadow: none;
+						">
+							<div class="alertDialogTitle" style="
+								font-family: Overpass var(--fnt-defs);
+								font-size: 1.5em;
+								text-align: center;
+								font-weight: 600;
+								color: white;
+								margin-bottom: 16px;
+							">
+								${data.title}
+							</div>
+							<div style="
+								font-size: 1em;
+								color: oklch(92.5% 0 0);
+								margin-bottom: 24px;
+							">
+								${data.text}
+							</div>
+							<div style="display: flex; justify-content: flex-end;">
+								<md-button ng-click="continueOffline()" class="bng-button-link" style="text-transform: none">Continue offline</md-button>
+								<md-button ng-click="close()" class="bng-button-main" style="text-transform: none">
+								${data.okText}
+								</md-button>
+							</div>
+						</md-dialog>
+					`,
 					controller: function ($scope, $mdDialog) {
 						$scope.close = function () {
 							$mdDialog.hide();
@@ -634,7 +661,6 @@ function($scope, $state, $timeout, $mdDialog, $filter, ConfirmationDialog, toast
 		vm.downloadingMods = [];
 		$scope.$applyAsync();
 
-		document.getElementById('loadingstatus-divider').style.display = "none";
 		document.getElementById('LoadingStatus').innerText = "";
 
 		//console.log('Clicked')
@@ -651,7 +677,6 @@ function($scope, $state, $timeout, $mdDialog, $filter, ConfirmationDialog, toast
 		document.getElementById('OriginalLoadingStatus').removeAttribute("hidden");
 		document.getElementById('LoadingStatus').setAttribute("hidden", "hidden");
 		document.getElementById('LoadingStatus').innerText = "";
-		document.getElementById('loadingstatus-divider').style.display = 'none';
 		document.getElementById('LoadingServer').style.display = 'none';
 		vm.downloadingMods.length = 0;
 		vm.downloadingMods = [];
@@ -812,10 +837,6 @@ function($scope, $state, $timeout, $mdDialog, $filter, ConfirmationDialog, toast
 			document.getElementById('OriginalLoadingStatus').setAttribute("hidden", "hidden");
 			loadingStatusElement.removeAttribute("hidden");
 		}
-		let divider = document.getElementById('loadingstatus-divider')
-		if (divider) {
-			divider.style.display = (vm.downloadingMods.length > 0 || vm.loadingStatus != "") ? "block" : "none";
-		}
 
 		$scope.$applyAsync();
 	});
@@ -834,51 +855,70 @@ function($scope, $state, $timeout, $mdDialog, $filter, ConfirmationDialog, toast
 			let patreonText = $filter('translate')('ui.multiplayer.patreon.message.user')
 
 			let banner = document.getElementById("topRightStatus")
+			let patreonButton = document.getElementById("patreonSidebarButton")
+			var patreonButtonText = document.getElementById("patreonSidebarButtonSubtitle")
 
-			if (banner != null) {
-
-				if (data.role == "EA") {
-					patreonText = $filter('translate')('ui.multiplayer.patreon.message.ea')
+			if (data.role == "EA") {
+				patreonText = $filter('translate')('ui.multiplayer.patreon.message.ea')
+				if (banner != null) {
 					banner.children[0].style.display = "none"
 					banner.style.color = "#fe8cff";
-				} else {
+				}
+
+				patreonButton.classList.remove("patreon-button-highlight")
+				patreonButton.classList.add("patreon-button-highlight-two")
+				patreonButtonText.innerHTML = patreonText
+			} else {
+				if (banner != null) {
 					banner.children[0].style.display = ""
 					banner.style.color = "white";
 				}
 
-				banner.firstChild.nodeValue = patreonText
-				banner.children[0].style.color = "var(--bng-orange)"
-				banner.children[0].children[0].innerText = $filter('translate')('ui.multiplayer.patreon.button.user')
-
-				if (data.color != null)
-					nameElement.style.backgroundColor = data.color
-				else
-					nameElement.style.backgroundColor = "rgba(0, 0, 0, 0)"
-
-				nameElement.textContent = data.username;
-				avatarElement.src = data.avatar;
-
-				if (data.id != null) {
-					nameElement.style.cursor = "pointer";
-					nameElement.onclick = function () {
-						openExternalLink("https://forum.beammp.com/u/" + data.username + "/summary");
-					}
-
-					idElement.textContent = "ID: " + data.id
-					idElement.onclick = function () {
-						bngApi.engineLua(`setClipboard("` + data.id + `")`);
-						toastr.info("Copied ID to clipboard")
-					}
-					if (data.role != "USER") {
-						idElement.style.marginTop = "0"
-					} else {
-						idElement.style.marginTop = "6px"
-					}
-				} else {
-					idElement.textContent = "";
-					nameElement.onclick = null;
-					nameElement.style.cursor = "default";
+				if (patreonButton != null) {
+					patreonButton.classList.remove("patreon-button-highlight-two")
+					patreonButton.classList.add("patreon-button-highlight")
+					patreonButtonText.innerText = patreonText
 				}
+			}
+
+			banner.firstChild.nodeValue = patreonText
+			banner.children[0].style.color = "var(--bng-orange)"
+			banner.children[0].children[0].innerText = $filter('translate')('ui.multiplayer.patreon.button.user')
+
+			if (data.color != null)
+				nameElement.style.backgroundColor = data.color
+			else
+				nameElement.style.backgroundColor = "rgba(0, 0, 0, 0)"
+
+			nameElement.textContent = data.username;
+			if (!!data.avatar) {
+				data.avatar = '\\ui\\ui-vue\\src\\assets\\fonts\\bngIcons\\svg\\personSolid.svg';
+				avatarElement.style.filter = "invert(100%) sepia(0%) saturate(22%) hue-rotate(36deg) brightness(104%) contrast(108%)";
+			} else {
+				avatarElement.style.filter = "";
+			}
+			avatarElement.src = data.avatar;
+
+			if (data.id != null) {
+				nameElement.style.cursor = "pointer";
+				nameElement.onclick = function () {
+					openExternalLink("https://forum.beammp.com/u/" + data.username + "/summary");
+				}
+
+				idElement.textContent = "ID: " + data.id
+				idElement.onclick = function () {
+					bngApi.engineLua(`setClipboard("` + data.id + `")`);
+					toastr.info("Copied ID to clipboard")
+				}
+				if (data.role != "USER") {
+					idElement.style.marginTop = "0"
+				} else {
+					idElement.style.marginTop = "6px"
+				}
+			} else {
+				idElement.textContent = "";
+				nameElement.onclick = null;
+				nameElement.style.cursor = "default";
 			}
 		} else {
 			nameElement.textContent = "";
@@ -902,8 +942,35 @@ function($scope, $state, $timeout, $mdDialog, $filter, ConfirmationDialog, toast
 
 	$scope.$on('$destroy', function () {
 		$timeout.cancel(timeOut);
+		fancySync.disconnect();
 		//console.log('[MultiplayerController] destroyed.');
 	});
+
+	$scope.getVueIconPath = getVueIconPath
+
+	// This JS is independent from the .mp-fancy-blur elements. 
+	// But, the CSS is still single-purpose. Haven't found a good solution for the CSS yet.
+	var fancySync = new MutationObserver(function() {
+		var mainMenuBg = document.querySelector('.background-image');
+		if (mainMenuBg == null) return false
+		
+		var urls = mainMenuBg.getAttribute('style').match(/url\(.*?\)/ig);
+		if (!urls, urls.length == 0) return false;
+
+		var incoming = urls[urls.length - 1];
+		//console.log('Incoming bg url: '+incoming)
+		var blurredBg = incoming.replace('.jpg', '_blur.jpg');
+
+		document.querySelectorAll('.mp-fancy-blur').forEach(el => {
+			el.style.setProperty('--mp-fancy-blur-src', blurredBg);
+		});
+		return true
+	});
+
+	var mainMenuBg = document.querySelector('.background-image');
+	if (mainMenuBg) {
+		fancySync.observe(mainMenuBg, { attributes: true, attributeFilter: ['style'] });
+	};
 }])
 
 /* //////////////////////////////////////////////////////////////////////////////////////////////
@@ -921,10 +988,11 @@ function($scope, $state, $timeout, $filter) {
 		vm.checkIsNotFull = serverListOptions.checkIsNotFull
 		vm.checkModSlider = serverListOptions.checkModSlider
 		vm.sliderMaxModSize = serverListOptions.sliderMaxModSize
-		vm.selectMap = serverListOptions.selectMap
+		vm.selectMap = Array.isArray(serverListOptions.selectMap) ? serverListOptions.selectMap : []
 		vm.serverVersions = serverListOptions.serverVersions
 		vm.tags = serverListOptions.tags
 		vm.serverLocations = serverListOptions.serverLocations
+		vm.matchAll = serverListOptions.matchAll
 		vm.searchText = ""
 	} else {
 		vm.checkIsEmpty = false
@@ -932,10 +1000,11 @@ function($scope, $state, $timeout, $filter) {
 		vm.checkIsNotFull = false
 		vm.checkModSlider = false
 		vm.sliderMaxModSize = 500 // in MB
-		vm.selectMap = "Any map"
+		vm.selectMap = []
 		vm.serverVersions = []
 		vm.tags = []
 		vm.serverLocations = []
+		vm.matchAll = serverListOptions.matchAll
 		vm.searchText = ""
 	}
 
@@ -956,7 +1025,8 @@ function($scope, $state, $timeout, $filter) {
 	$scope.expandedRowHeight = 0;
 	$scope.loadingShimmerCount = Math.ceil($scope.viewportHeight / $scope.itemHeight)
 
-	$scope.onScroll = function() {
+	$scope.onScroll = async function() {
+		//console.log('onScroll fired')
 		const scrollTop = serversTableContainer.scrollTop;
 		const total = $scope.serversArray.length;
 		const itemHeight = $scope.itemHeight;
@@ -995,13 +1065,17 @@ function($scope, $state, $timeout, $filter) {
 
 	$scope.selectServer = function(server) {
 		const serverId = server.id;
+		console.log('Server '+serverId+' was selected')
+		console.log(JSON.stringify(server.server))
 		highlightedServer = server.server
 		if ($scope.selectedServerId === serverId) {
 			$scope.selectedServerId = null;
+			server.server.formattedTags = null;
 			highlightedServer = null
 			$scope.expandedRowHeight = 0;
 		} else {
 			$scope.selectedServerId = serverId;
+			server.server.formattedTags = formatServerTags(server.server.tags)
 			$scope.selectedIndex = $scope.serversArray.findIndex(s => s.id === $scope.selectedServerId);
 
 			$timeout(function() {	//timeout because the serverInfoRow is not rendered yet
@@ -1068,6 +1142,11 @@ function($scope, $state, $timeout, $filter) {
 	$scope.modList = modList;
 	$scope.formatBytes = formatBytes;
 	$scope.connect = connect;
+	$scope.customToNumber = customToNumber;
+	$scope.customIsString = customIsString;
+	$scope.getTagCount = getTagCount;
+	$scope.formatServerTags = formatServerTags;
+
 	// Page loading timeout
 	var timeOut = $timeout(function () {
 		if (vm.loadingPage === true) {
@@ -1082,8 +1161,7 @@ function($scope, $state, $timeout, $filter) {
 		//console.log('[MultiplayerServersController] destroyed.');
 		var buttons = document.getElementsByClassName("servers-btn");
 		for (var i = 0; i < buttons.length; i++) {
-			buttons[i].classList.remove("md-primary");
-			buttons[i].classList.remove("md-raised");
+			buttons[i].classList.remove("bng-button-outline");
 		}
 	});
 	
@@ -1096,6 +1174,7 @@ function($scope, $state, $timeout, $filter) {
 		vm.availableServerVersions = [];
 		vm.availableMaps = [];
 		vm.availableTags = [];
+		vm.formattedTags = [];
 		vm.availableServerLocations = [];
 
 		for (const server of servers) {
@@ -1115,13 +1194,49 @@ function($scope, $state, $timeout, $filter) {
 
 		
 		vm.availableMaps.sort();
-		vm.availableMaps.unshift("Any map");
 
 		vm.availableServerVersions.sort();
 
 		vm.availableServerLocations.sort();
 		
 		vm.availableTags.sort();
+
+		for (const tag of vm.availableTags) {
+			var tagTexts = tag.split(":")
+			var tagItem = {
+				icon: '',
+				text: tagTexts[1] || tag,
+				raw: tag
+			};
+			//console.log('Tag texts: '+tagTexts)
+			if (tagTexts.length > 1) {
+				//console.log('Tag has a prefix, looking for icon')
+				if (tagTexts[0] == "Racing") {
+					tagItem.icon = '<img src='+getVueIconPath('helmets')+' class="button-icon button-icon-filter tag-icon" />'
+					//console.log('--Detected "Racing:" prefix for tag')
+
+				} else if (tagTexts[0] == "Gamemode") {
+					tagItem.icon = '<img src='+getVueIconPath('gamepad')+' class="button-icon button-icon-filter tag-icon" />'
+					//console.log('--Detected "Gamemode:" prefix for tag')
+
+				} else if (tagTexts[0] == "Mod") {
+					tagItem.icon = '<img src='+getVueIconPath('puzzleModule')+' class="button-icon button-icon-filter tag-icon" />'
+					//console.log('--Detected "Mod:" prefix for tag')
+
+				} else if (tagTexts[0] == "Lang") {
+					tagItem.icon = '<img src='+getVueIconPath('language')+' class="button-icon button-icon-filter tag-icon" />'
+					//console.log('--Detected "Lang:" prefix for tag')
+				}
+			} else {
+				//console.log('Tag does not have a prefix')
+			}
+
+			//console.log('Tag item: '+JSON.stringify(tagItem))
+			//console.log('-')
+			vm.formattedTags.push(tagItem)
+		};
+		
+		vm.formattedTags.sort();
 
 		vm.repopulate();
 	});
@@ -1147,7 +1262,8 @@ function($scope, $state, $timeout, $filter) {
 			vm.selectMap,
 			vm.serverVersions,
 			vm.tags,
-			vm.serverLocations		
+			vm.serverLocations,
+			vm.matchAll
 		);
 
 		serverListOptions = {
@@ -1159,36 +1275,64 @@ function($scope, $state, $timeout, $filter) {
 			selectMap: vm.selectMap,
 			serverVersions: vm.serverVersions,
 			serverLocations: vm.serverLocations,
-			tags: vm.tags
+			tags: vm.tags,
+			matchAll: vm.matchAll
 		};
 
-		var activeFiltersText = "";
-		if (vm.checkIsEmpty) activeFiltersText += $filter('translate')('ui.multiplayer.filters.empty') + ", ";
-		if (vm.checkIsNotEmpty) activeFiltersText += $filter('translate')('ui.multiplayer.filters.notEmpty') + ", ";
-		if (vm.checkIsNotFull) activeFiltersText += $filter('translate')('ui.multiplayer.filters.notFull') + ", ";
-		if (vm.checkModSlider) activeFiltersText += $filter('translate')('ui.multiplayer.filters.modSize') + " < " + vm.sliderMaxModSize + "MB, ";
-		if (vm.selectMap != "Any map") activeFiltersText += $filter('translate')('ui.multiplayer.filters.map') + ": " + vm.selectMap + ", ";
-		if (vm.serverVersions.length > 0) activeFiltersText += $filter('translate')('ui.multiplayer.filters.serverVersions') + vm.serverVersions.join(", ") + ", ";
-		if (vm.tags.length > 0) activeFiltersText += $filter('translate')('ui.multiplayer.filters.tags') + vm.tags.join(", ") + ", ";
-		if (vm.serverLocations.length > 0) activeFiltersText += $filter('translate')('ui.multiplayer.filters.serverLocations') + vm.serverLocations.join(", ") + ", ";
+		vm.activeFiltersText = [];
+		if (vm.checkIsEmpty) 				vm.activeFiltersText.push([
+			$filter('translate')('ui.multiplayer.filters.empty') ,
+			''
+		]);
+		if (vm.checkIsNotEmpty) 			vm.activeFiltersText.push([
+			$filter('translate')('ui.multiplayer.filters.notEmpty') ,
+			''
+		]);
+		if (vm.checkIsNotFull) 				vm.activeFiltersText.push([
+			$filter('translate')('ui.multiplayer.filters.notFull') ,
+			''
+		]);
+		if (vm.checkModSlider) 				vm.activeFiltersText.push([
+			$filter('translate')('ui.multiplayer.filters.modSize') + " < ",
+			formatBytes(vm.sliderMaxModSize * 1e+6)
+		]);
+		if (vm.selectMap.length > 0) 		vm.activeFiltersText.push([
+			$filter('translate')('ui.multiplayer.filters.map') ,
+			vm.selectMap.join(", ")
+		]);
+		if (vm.serverVersions.length > 0) 	vm.activeFiltersText.push([
+			$filter('translate')('ui.multiplayer.filters.serverVersions') ,
+			vm.serverVersions.join(", ")
+		]);
+		if (vm.tags.length > 0) 			vm.activeFiltersText.push([
+			$filter('translate')('ui.multiplayer.filters.tags') ,
+			vm.tags
+		]);
+		if (vm.serverLocations.length > 0) 	vm.activeFiltersText.push([
+			$filter('translate')('ui.multiplayer.filters.serverLocations') ,
+			vm.serverLocations.join(", ")
+		]);
+		if (vm.matchAll) 				vm.activeFiltersText.push([
+			$filter('translate')('ui.multiplayer.filters.matchAll') ,
+			''
+		]);
 
 		var clearFiltersButton = document.getElementById("clearFiltersButton");
 		//var FiltersPrefix = document.getElementById("FiltersPrefix");
 
-		if (activeFiltersText.length > 0) { 
-			activeFiltersText = activeFiltersText.slice(0, -2);
-			clearFiltersButton.style.display = "block"; 
-			//FiltersPrefix.style.display = "block";
-		} else {
-			clearFiltersButton.style.display = "none";
-			//FiltersPrefix.style.display = "none";
+		if (clearFiltersButton != null) {
+			if (vm.activeFiltersText.length > 0) { 
+				//activeFiltersText = activeFiltersText.slice(0, -2);
+				clearFiltersButton.style.display = "block"; 
+				//FiltersPrefix.style.display = "block";
+			} else {
+				clearFiltersButton.style.display = "none";
+				//FiltersPrefix.style.display = "none";
+			}
 		}
-
-		document.getElementById("activeFilters").innerText = activeFiltersText
 
 		localStorage.setItem("serverListOptions", JSON.stringify(serverListOptions));
 	};
-
 
 	$scope.isFilterOverlayVisible = false;
 
@@ -1202,12 +1346,29 @@ function($scope, $state, $timeout, $filter) {
 		vm.checkIsNotFull = false;
 		vm.checkModSlider = false;
 		vm.sliderMaxModSize = 500;
-		vm.selectMap = "Any map";
+		vm.selectMap = [];
 		vm.serverVersions = [];
 		vm.tags = [];
 		vm.serverLocations = [];
+		vm.matchAll = false;
 		vm.repopulate();
 	}
+	//$scope.addTagToSearchFilter = function (tag) {
+	//	console.log('Trying to add "'+JSON.stringify(tag)+'" to search filters');
+	//	console.log('serverListOptions looks like: '+JSON.stringify(serverListOptions));
+	//	if (!vm.tags.find(item => item.raw === tag.raw)) {
+	//		tag.raw = tag.raw.trim();
+	//		tag.$$mdSelectId = 0;
+	//		console.log('Added "'+JSON.stringify(tag)+'" to the search filters');
+	//		vm.tags.push(tag);
+	//		serverListOptions.tags = vm.tags;
+	//		localStorage.setItem("serverListOptions", JSON.stringify(serverListOptions));
+	//		console.log('serverListOptions NOW looks like: '+JSON.stringify(serverListOptions));
+	//		vm.repopulate();
+	//	} else {
+	//		console.log('Tag already exists in search filters');
+	//	}
+	//};
 
 	repopulateServerList = function () { vm.repopulate().then(() => { }); }
 }])
@@ -1310,12 +1471,14 @@ globalThis.serverStyleMap = {
     '^l': 'bold',
     '^m': 'line-through',
     '^n': 'underline',
-    '^o': 'italic'
+    '^o': 'italic',
+    '^*': 'bngIcon'
 };
 
+import { icons as iconsOrig, iconsBySize, iconsByTag, getIconsWithTags } from "/ui/ui-vue/src/assets/fonts/bngIcons/bngIcons.js"
 function formatCodes(string, isdesc = false) {
     let result = '';
-    let currentText = '';
+    var currentText = '';
     let classes = new Set();
 
 	string = DOMPurify.sanitize(string)
@@ -1331,14 +1494,30 @@ function formatCodes(string, isdesc = false) {
         currentText = '';
     };
 
-    for (const token of tokens) {
+    for (let i = 0; i < tokens.length; i++) {
+		const token = tokens[i];
+		const nextToken = tokens[i+1]?.trim() || '';
         if (/^\^.$/.test(token)) {
             flush();
             if (token === '^r') {
                 classes.clear();
             } else if (isdesc && token === '^p') {
                 currentText += '<br>';
-            } else {
+			} else if (token === '^*') {
+				const cls = globalThis.serverStyleMap?.[token];
+				if(cls) classes.add(cls);
+
+				//console.log(iconsOrig);
+				//console.log('CurrentText:"', nextToken, '". iconsOrig:"', iconsOrig[nextToken], '"');
+				if (iconsOrig[nextToken]) {
+					console.log('Found icon');
+					let classList = Array.from(classes).join(' ');
+					let icon = iconsOrig[nextToken].glyph;
+					let originalString = `<span class="${classList}">${nextToken}</span>`;
+					let newString      = `<span class="${classList}">${icon}</span>`;
+					currentText = icon
+				};
+			} else {
                 const cls = globalThis.serverStyleMap?.[token];
                 if (cls?.startsWith('color-')) {
                     [...classes].forEach(c => c.startsWith('color-') && classes.delete(c));
@@ -1347,7 +1526,7 @@ function formatCodes(string, isdesc = false) {
                     classes.add(cls);
                 }
             }
-        } else {
+        } else if (tokens[i-1]!='^*') {
             currentText += token;
         }
     }
@@ -1407,6 +1586,17 @@ function listPlayers(s) {
 	}
 }
 
+function customToNumber(string) {
+	return Number(string)
+}
+function customIsString(content, index) {
+	return typeof content[index] === 'string'
+}
+function getTagCount(string) {
+	return string.split(',').length
+}
+
+
 var serverStyleArray = [
     "^0",
     "^1",
@@ -1429,7 +1619,8 @@ var serverStyleArray = [
     "^n",
     "^o",
     "^r",
-    "^p"
+    "^p",
+	"^*"
 ];
 
 function stripCustomFormatting(name){
@@ -1522,7 +1713,7 @@ globalThis.openExternalLink = function(url){
 }
 
 // /!\ IMPORTANT /!\ //// TYPE 0 = Normal / 1 = Favorites / 2 = Recents
-async function populateTable($filter, $scope, servers, tab, searchText = '', checkIsEmpty, checkIsNotEmpty, checkIsNotFull, checkModSlider, sliderMaxModSize, selectMap = 'Any map', SelectedServerVersions = [], tags = [], SelectedServerLocations = []) {
+async function populateTable($filter, $scope, servers, tab, searchText = '', checkIsEmpty, checkIsNotEmpty, checkIsNotFull, checkModSlider, sliderMaxModSize, selectMap = [], SelectedServerVersions = [], tags = [], SelectedServerLocations = [], matchAll) {
 	$scope.serversTable = {}; 
 	var type = 0;
 	if (tab == "favorites") type = 1;
@@ -1538,16 +1729,6 @@ async function populateTable($filter, $scope, servers, tab, searchText = '', che
 		if (tab == "featured" && !server.featured) continue;
 		if (tab == "partner" && !server.partner) continue;
 
-		//server.tags = "tag1,tag2"
-		var serverTags = server.tags.toLowerCase().split(",").map(tag => tag.trim());
-
-		var missingTag = false;
-		for (let tag of tags) {
-			if (!serverTags.includes(tag.toLowerCase())) missingTag = true;
-		}
-
-		if (missingTag) continue;
-
 		var shown = true;
 		var smoothMapName = SmoothMapName(server.map);
 		var isFavorite = false;
@@ -1555,21 +1736,78 @@ async function populateTable($filter, $scope, servers, tab, searchText = '', che
 
 		// Filter by search
 		if (!server.strippedName.toLowerCase().includes(searchText.toLowerCase())) continue;
+
+		var activeFilters = 0;
+		var filterMatches = 0;
+
+		//server.tags = "tag1,tag2"
+		var serverTags = server.tags.toLowerCase().split(",").map(tag => tag.trim());
+
+		if(tags.length > 0) {
+			activeFilters = activeFilters + 1;
+			var missingTags = 0;
+			for (let tag of tags) {
+				if (!serverTags.includes(tag.toLowerCase())) missingTags+=1;
+			};
+			if (matchAll) {
+				if(missingTags==0) filterMatches+=1
+			else
+				if(missingTags < tags.length) filterMatches+=1
+			}
+		}
+
+		// ########################################################################
+		// ########################################################################
+		// ########################################################################
+		// known issue favorites/recents tabs dont work
+		// ########################################################################
+		// ########################################################################
+		// ########################################################################
 		
 		// Filter by empty or full
-		else if(checkIsEmpty && server.players > 0) continue;
-		else if(checkIsNotEmpty && server.players == 0) continue;
-		else if(checkIsNotFull && server.players >= parseInt(server.maxplayers)) continue;
+		if(checkIsEmpty) {
+			activeFilters = activeFilters + 1;
+			if(server.players == 0) filterMatches+=1
+		};
+		if(checkIsNotEmpty) {
+			activeFilters = activeFilters + 1;
+			if(server.players > 0) filterMatches+=1
+		};
+		if(checkIsNotFull) {
+			activeFilters = activeFilters + 1;
+			if(server.players < parseInt(server.maxplayers)) filterMatches+=1
+		};
 		
 		// Filter by mod size
-		else if(checkModSlider && sliderMaxModSize * 1048576 < server.modstotalsize) continue;
+		if(checkModSlider) {
+			activeFilters = activeFilters + 1;
+			if(sliderMaxModSize * 1048576 < server.modstotalsize) filterMatches+=1
+		};
 	
 		// Filter by map
-		else if((selectMap != "Any map" && selectMap != smoothMapName)) continue;
+		if (selectMap.length > 0) {
+			activeFilters = activeFilters + 1;
+			if(selectMap.includes(smoothMapName)) filterMatches+=1
+		};
 
-		else if (SelectedServerVersions.length > 0 && !SelectedServerVersions.includes("v" + server.version)) continue;
+		if (SelectedServerVersions.length > 0) {
+			activeFilters = activeFilters + 1;
+			if(SelectedServerVersions.includes("v" + server.version)) filterMatches+=1
+		};
 
-		else if (SelectedServerLocations.length > 0 && !SelectedServerLocations.includes(server.location)) continue;
+		if (SelectedServerLocations.length > 0) {
+			activeFilters = activeFilters + 1;
+			if(SelectedServerLocations.includes(server.location)) filterMatches+=1
+		}
+
+		if (matchAll && filterMatches < activeFilters) {
+			//console.log('Active filters: '+activeFilters+'. Matched filters: '+filterMatches);
+			continue
+		}
+		if (!matchAll && activeFilters > 0 && filterMatches < 1) {
+			//console.log('Active filters: '+activeFilters+'. Matched filters: '+filterMatches);
+			continue
+		}
 
 		// Favorite
 		for (let tmpServer of favorites) if (tmpServer.ip == server.ip && tmpServer.port == server.port) isFavorite = true;
@@ -1603,24 +1841,74 @@ async function populateTable($filter, $scope, servers, tab, searchText = '', che
 			}
 			if (!stillOk) {
 
-				var serverTags = (tmpServer1.tags || "").toLowerCase().split(",").map(tag => tag.trim());
-				var missingTag = false;
-				for (let tag of tags) {
-					if (!serverTags.includes(tag.toLowerCase())) missingTag = true;
-				}
-				if (missingTag) continue;
+				// Filter by search
+				if (!tmpServer1.strippedName.toLowerCase().includes(searchText.toLowerCase())) continue;
 
 				var smoothMapName = SmoothMapName(tmpServer1.map);
 
-				if (searchText && !tmpServer1.strippedName?.toLowerCase().includes(searchText.toLowerCase())) continue;
-				if (checkIsEmpty && tmpServer1.players > 0) continue;
-				if (checkIsNotEmpty && tmpServer1.players == 0) continue;
-				if (checkIsNotFull && tmpServer1.players >= parseInt(tmpServer1.maxplayers)) continue;
-				if (checkModSlider && sliderMaxModSize * 1048576 < tmpServer1.modstotalsize) continue;
-				if (selectMap != "Any map" && selectMap != smoothMapName) continue;
-				if (SelectedServerVersions.length > 0 && !SelectedServerVersions.includes("v" + tmpServer1.version)) continue;
-				if (SelectedServerLocations.length > 0 && !SelectedServerLocations.includes(tmpServer1.location)) continue;
+				var activeFilters = 0;
+				var filterMatches = 0;
 
+				//server.tags = "tag1,tag2"
+				var serverTags = (tmpServer1.tags || "").toLowerCase().split(",").map(tag => tag.trim());
+				if(tags.length > 0) {
+					activeFilters = activeFilters + 1;
+					var missingTags = 0;
+					for (let tag of tags) {
+						if (!serverTags.includes(tag.toLowerCase())) missingTags+=1;
+					};
+					if (matchAll) {
+						if(missingTags==0) filterMatches+=1
+					else
+						if(missingTags < tags.length) filterMatches+=1
+					}
+				}
+				
+				// Filter by empty or full
+				if(checkIsEmpty) {
+					activeFilters = activeFilters + 1;
+					if(tmpServer1.players == 0) filterMatches+=1
+				};
+				if(checkIsNotEmpty) {
+					activeFilters = activeFilters + 1;
+					if(tmpServer1.players > 0) filterMatches+=1
+				};
+				if(checkIsNotFull) {
+					activeFilters = activeFilters + 1;
+					if(tmpServer1.players < parseInt(tmpServer1.maxplayers)) filterMatches+=1
+				};
+						
+
+				// Filter by mod size
+				if(checkModSlider) {
+					activeFilters = activeFilters + 1;
+					if(sliderMaxModSize * 1048576 < tmpServer1.modstotalsize) filterMatches+=1
+				};
+			
+				// Filter by map
+				if (selectMap.length > 0) {
+					activeFilters = activeFilters + 1;
+					if(selectMap.includes(smoothMapName)) filterMatches+=1
+				};
+
+				if (SelectedServerVersions.length > 0) {
+					activeFilters = activeFilters + 1;
+					if(SelectedServerVersions.includes("v" + tmpServer1.version)) filterMatches+=1
+				};
+
+				if (SelectedServerLocations.length > 0) {
+					activeFilters = activeFilters + 1;
+					if(SelectedServerLocations.includes(tmpServer1.location)) filterMatches+=1
+				}
+
+				if (matchAll && filterMatches < activeFilters) {
+					//console.log('Active filters: '+activeFilters+'. Matched filters: '+filterMatches);
+					continue
+				}
+				if (!matchAll && activeFilters > 0 && filterMatches < 1) {
+					//console.log('Active filters: '+activeFilters+'. Matched filters: '+filterMatches);
+					continue
+				}
 
 				var offline = false;
 				var custom = false;
@@ -1667,8 +1955,6 @@ function connect(ip, port, name, skipModWarning = false) {
 	multiplayerCtrl.loadingStatus = ""
 	multiplayerCtrl.downloadingMods = [];
 	$rootScope.$applyAsync();
-
-	document.getElementById('loadingstatus-divider').style.display = "none";
 
 	// Connect with ids
 	bngApi.engineLua('MPCoreNetwork.connectToServer("' + ip + '", ' + port + ',"' + name + '", ' + skipModWarning + ')');
@@ -1721,6 +2007,56 @@ async function isLauncherConnected() {
 			resolve(data);
 		});
 	});
+}
+
+function getVueIconPath(iconName) {
+	return "/ui/ui-vue/src/assets/fonts/bngIcons/svg/" + iconName + ".svg"
+};
+
+function formatServerTags(commaList) {
+	var tagList = []
+	var tags = commaList.split(",");
+	//console.log('Server item tag input: "'+tags+'"')
+	for (const tag of tags) {
+		//console.log('    Tag list item input: '+JSON.stringify(tag))
+
+		var tagTexts = tag.split(":");
+		var tagItem = {
+			icon: '',
+			text: tagTexts[1] || tag,
+			raw: tag
+		};
+		tagTexts[0] = tagTexts[0].split(" ").join("")
+		//console.log('        Tag prefix input: "'+tagTexts[0]+'"')
+		if (tagTexts.length > 1) {
+			if (tagTexts[0] == "Racing") {
+				tagItem.icon = '<img src='+getVueIconPath('helmets')+' class="button-icon button-icon-filter tag-icon" />';
+				c//onsole.log('        Found "Racing"');
+
+			} else if (tagTexts[0] == "Gamemode") {
+				tagItem.icon = '<img src='+getVueIconPath('gamepad')+' class="button-icon button-icon-filter tag-icon" />';
+				//console.log('        Found "Gamemode"');
+
+			} else if (tagTexts[0] == "Mod") {
+				tagItem.icon = '<img src='+getVueIconPath('puzzleModule')+' class="button-icon button-icon-filter tag-icon" />';
+				//console.log('        Found "Mod"');
+
+			} else if (tagTexts[0] == "Lang") {
+				tagItem.icon = '<img src='+getVueIconPath('language')+' class="button-icon button-icon-filter tag-icon" />';
+				//console.log('        Found "Lang"');
+			}
+		} else {
+			//console.log('        No icon found');
+		}
+
+		//console.log('    Tag list item output: '+JSON.stringify(tag))
+
+		//console.log('Tag item: '+JSON.stringify(tagItem));
+		//console.log('---');
+		tagList.push(tagItem);
+	};
+	//console.log('Server item tag output: '+JSON.stringify(tagList))
+	return tagList
 }
 
 
